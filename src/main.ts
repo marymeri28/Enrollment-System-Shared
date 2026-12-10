@@ -12,4 +12,5 @@ import '@fontsource/passion-one'
 import '@fontsource/berkshire-swash'
 import '@fontsource/bevan'
 
+
 createApp(App).use(createPinia()).use(router).mount('#app')
