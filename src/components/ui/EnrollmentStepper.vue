@@ -1,5 +1,5 @@
 <template>
-  <div class="relative z-10 w-full max-w-2xl px-3 py-1 sm:px-6">
+  <div class="relative z-10 w-full max-w-2xl px-3 sm:px-6">
     <Stepper :model-value="current" class="flex w-full items-start gap-2">
       <StepperItem v-for="item in steps" :key="item.step" :step="item.step"
         class="relative flex w-full flex-col items-center justify-center">
@@ -59,5 +59,3 @@ const steps = [
   { step: 3, title: 'Document Submission', description: 'Submit required documents', icon: FilePlus },
 ]
 </script>
-
-

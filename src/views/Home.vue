@@ -89,7 +89,7 @@
         <div class="flex flex-col gap-2 p-3 text-center">
           <DialogTitle class="font-serif text-[20px]">Select a Track</DialogTitle>
           <DialogDescription class="font-serif text-sm">
-            Please select a Grade Level, Track, Status, and School Year
+            Please select a Grade Level, Strand, Status, and School Year
           </DialogDescription>
         </div>
 
@@ -97,7 +97,7 @@
           <div class="grid grid-cols-1 items-start sm:grid-cols-3">
             <Label class="pt-2 font-serif text-sm">Status</Label>
             <div class="sm:col-span-2">
-              <Select v-model="status" @update:model-value="errorSelect.status = ''">
+              <Select v-model="store.form.status" @update:model-value="errorSelect.status = ''">
                 <SelectTrigger class="w-full">
                   <SelectValue placeholder="Select a status" />
                 </SelectTrigger>
@@ -131,7 +131,7 @@
           <div class="grid grid-cols-1 items-start sm:grid-cols-3">
             <Label class="pt-2 font-serif text-sm">Strand</Label>
             <div class="sm:col-span-2">
-              <Select v-model="track" @update:model-value="errorSelect.track = ''">
+              <Select v-model="store.form.strand" @update:model-value="errorSelect.strand = ''">
                 <SelectTrigger class="w-full">
                   <SelectValue placeholder="Select a strand" />
                 </SelectTrigger>
@@ -142,7 +142,7 @@
                   <SelectItem value="techpro">TECHPRO</SelectItem>
                 </SelectContent>
               </Select>
-              <p v-if="errorSelect.track" class="mt-1 text-xs text-red-900">{{ errorSelect.track }}</p>
+              <p v-if="errorSelect.strand" class="mt-1 text-xs text-red-900">{{ errorSelect.strand }}</p>
             </div>
           </div>
 
@@ -195,10 +195,8 @@ const password = ref('')
 const emailError = ref('')
 const passwordError = ref('')
 const showDialog = ref(false)
-const track = ref('')
-const status = ref('')
 const schoolYear = ref(getIncomingSchoolYear())
-const errorSelect = reactive({ gradeLevel: '', schoolYear: '', status: '', track: '' })
+const errorSelect = reactive({ gradeLevel: '', schoolYear: '', status: '', strand: '' })
 
 function login() {
   emailError.value = email.value.trim() === '' ? 'Please enter your email.' : ''
@@ -215,11 +213,11 @@ function goDialog() {
 
 function validate(): boolean {
   errorSelect.gradeLevel = store.form.gradeLevel ? '' : 'Select a Grade Level'
-  errorSelect.track = track.value ? '' : 'Select a track'
-  errorSelect.status = status.value ? '' : 'Select a status'
+  errorSelect.strand = store.form.strand ? '' : 'Select a strand'
+  errorSelect.status = store.form.status ? '' : 'Select a status'
   errorSelect.schoolYear = schoolYear.value === getIncomingSchoolYear() ? '' : 'Invalid school year'
 
-  return !errorSelect.gradeLevel && !errorSelect.track && !errorSelect.status && !errorSelect.schoolYear
+  return !errorSelect.gradeLevel && !errorSelect.strand && !errorSelect.status && !errorSelect.schoolYear
 }
 
 function proceed() {
@@ -228,8 +226,8 @@ function proceed() {
     path: '/admission',
     query: {
       grade: store.form.gradeLevel,
-      track: track.value,
-      status: status.value,
+      strand: store.form.strand,
+      status: store.form.status,
       schoolYear: schoolYear.value,
     },
   })

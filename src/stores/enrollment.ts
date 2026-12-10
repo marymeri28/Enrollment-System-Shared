@@ -27,6 +27,8 @@ export const useEnrollmentStore = defineStore('enrollment', () => {
     mothersMaiden: '', 
     legalGuardian: '',
     contactNum: '', email: '',
+    strand: '',
+    status:''
   }
 
   const saved = JSON.parse(sessionStorage.getItem('enrollment') ?? '{}')

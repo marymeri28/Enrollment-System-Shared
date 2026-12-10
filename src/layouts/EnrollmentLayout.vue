@@ -1,11 +1,11 @@
 <template>
-  <div class="h-dvh overflow-hidden pb-3">
+  <div class="h-dvh overflow-hidden">
   <div class="relative flex h-full w-full flex-col items-center select-none">
       <img src="../assets/school.jpeg" alt="Background"
         class="fixed inset-0 h-full w-full scale-110 object-cover blur-sm" />
       <div class="fixed inset-0 bg-black/80"></div>
 
-      <header class="relative z-20 mb-4 flex shrink-0 items-center justify-center gap-2 pt-3">
+      <header class="relative z-20 mb-4 flex shrink-0 items-center justify-center gap-2 pt-2">
         <img src="../assets/division.png" alt="deped seal" class="h-8 w-8 object-contain sm:h-12 sm:w-12" />
         <img src="../assets/mccnhslogo-Photoroom.png" alt="mccnhslogo"
           class="h-16 w-16 object-contain sm:h-24 sm:w-24" />
