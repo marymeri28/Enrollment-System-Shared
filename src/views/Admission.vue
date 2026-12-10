@@ -59,7 +59,7 @@
           </div>
 
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            <button @click="router.push('/register')"
+            <button @click="router.push('/')"
               class="w-full cursor-pointer rounded-lg border bg-white/80 px-4 py-1.5 font-serif text-sm font-semibold text-blue-950 hover:bg-gray-400 sm:w-36">
               Back
             </button>

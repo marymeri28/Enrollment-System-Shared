@@ -4,7 +4,7 @@
       <StepperItem v-for="item in steps" :key="item.step" :step="item.step"
         class="relative flex w-full flex-col items-center justify-center">
         <StepperTrigger>
-          <StepperIndicator :class="stateOf(item.step) === 'active' ? 'bg-blue-950 text-white ring-2 ring-white'
+          <StepperIndicator :class="stateOf(item.step) === 'active' ? 'bg-blue-950 text-white ring-2 ring-amber-400'
             : stateOf(item.step) === 'completed' ? 'bg-amber-400 text-blue-950'
               : 'bg-muted'" class="h-8 w-8">
             <component :is="item.icon" class="h-3.5 w-3.5" />
@@ -33,6 +33,8 @@
     </Stepper>
   </div>
 </template>
+
+
 <script setup lang="ts">
 import { UserCheck, UserRoundPlus, FilePlus } from '@lucide/vue'
 import {

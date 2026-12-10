@@ -21,8 +21,6 @@
          hover:[&::-webkit-scrollbar-thumb]:bg-blue-950/60" @submit.prevent="proceed">
 
 
-
-
             <!-- LastName -->
             <div class="grid grid-cols-1 items-center gap-0.5 sm:grid-cols-[9rem_1fr] sm:gap-x-2 sm:gap-y-0.5">
               <Label for="lastName" class="flex min-h-4 items-center text-xs font-bold text-blue-950">
@@ -54,7 +52,7 @@
             <!-- MiddleName -->
             <div class="grid grid-cols-1 items-center gap-0.5 sm:grid-cols-[9rem_1fr] sm:gap-x-2 sm:gap-y-0.5">
               <Label for="middleName" class="flex min-h-4 items-center text-xs font-bold text-blue-950">
-                <span class="text-red-600">*</span>Mddle Name
+                <span class="text-red-600">*</span>Middle Name
               </Label>
               <Input id="middleName" :model-value="form.middleName" :disabled="form.noMiddle" maxlength="50"
                 autocomplete="additional-name" @input="onInput($event, 'middleName', cleanName, toUpper)"
@@ -197,6 +195,9 @@ import {
 } from '@/utils/inputCleaners'
 import { isValidEmail, isValidContact } from '@/utils/validators'
 import { getIncomingSchoolYear } from '@/utils/schoolYear'
+import { useEnrollmentStore } from '@/stores/enrollment'
+
+const store = useEnrollmentStore()
 
 const toLower = (v: string) => v.toLowerCase()
 const toUpper = (v: string) => v.toUpperCase()
@@ -270,8 +271,15 @@ function proceed() {
 
 function confirm() {
   dialogShow.value = false
-  sessionStorage.setItem('verified', 'true')
-  router.push('/profileentry')
+  Object.assign(store.form, {
+    lastName: form.lastName,
+    firstName: form.firstName,
+    middleName: form.middleName,
+    noMiddle: form.noMiddle,
+    suffix: form.suffix,
+    hasSuffix: form.hasSuffix,
+    email: form.email,
+  })
+  router.push('/otpverification')
 }
-
 </script>

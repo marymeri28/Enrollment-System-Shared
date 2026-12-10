@@ -74,10 +74,10 @@
               class="flex-1 cursor-pointer rounded-lg border border-gray-300 px-5 py-1.5 text-sm font-semibold text-blue-950 hover:bg-gray-200">
               Login
             </button>
-            <RouterLink to="/"
+            <button @click="clearLogin"
               class="flex-1 cursor-pointer rounded-lg border border-blue-950 px-5 py-1.5 text-center text-sm font-semibold text-blue-950 hover:bg-gray-200">
-              Cancel
-            </RouterLink>
+              Clear
+            </button>
           </div>
         </div>
       </div>
@@ -98,10 +98,12 @@
             <Label class="pt-2 font-serif text-sm">Status</Label>
             <div class="sm:col-span-2">
               <Select v-model="status" @update:model-value="errorSelect.status = ''">
-                <SelectTrigger class="w-full"><SelectValue placeholder="Select a status" /></SelectTrigger>
+                <SelectTrigger class="w-full">
+                  <SelectValue placeholder="Select a status" />
+                </SelectTrigger>
                 <SelectContent class="font-serif text-sm">
-                  <SelectItem value="transferee">Continuing</SelectItem>
-                  <SelectItem value="continuing">Tranferee</SelectItem>
+                  <SelectItem value="continuing">Continuing</SelectItem>
+                  <SelectItem value="transferee">Transferee</SelectItem>
                   <SelectItem value="balik-aral">Balik-Aral</SelectItem>
                   <SelectItem value="alternative learning system (als)">Alternative Learning System (ALS)</SelectItem>
                 </SelectContent>
@@ -113,8 +115,10 @@
           <div class="grid grid-cols-1 items-start sm:grid-cols-3">
             <Label class="pt-2 font-serif text-sm">Grade Level</Label>
             <div class="sm:col-span-2">
-              <Select v-model="gradeLevel" @update:model-value="errorSelect.gradeLevel = ''">
-                <SelectTrigger class="w-full"><SelectValue placeholder="Select a grade level" /></SelectTrigger>
+              <Select v-model="store.form.gradeLevel" @update:model-value="errorSelect.gradeLevel = ''">
+                <SelectTrigger class="w-full">
+                  <SelectValue placeholder="Select a grade level" />
+                </SelectTrigger>
                 <SelectContent class="font-serif text-sm">
                   <SelectItem value="11">11</SelectItem>
                   <SelectItem value="12">12</SelectItem>
@@ -128,7 +132,9 @@
             <Label class="pt-2 font-serif text-sm">Strand</Label>
             <div class="sm:col-span-2">
               <Select v-model="track" @update:model-value="errorSelect.track = ''">
-                <SelectTrigger class="w-full"><SelectValue placeholder="Select a strand" /></SelectTrigger>
+                <SelectTrigger class="w-full">
+                  <SelectValue placeholder="Select a strand" />
+                </SelectTrigger>
                 <SelectContent class="font-serif text-sm">
                   <SelectItem value="stem">STEM</SelectItem>
                   <SelectItem value="be/abm">BE/ABM</SelectItem>
@@ -180,7 +186,9 @@ import {
 } from '@/components/ui/select'
 import Label from '@/components/ui/label/Label.vue'
 import { getIncomingSchoolYear } from '@/utils/schoolYear'
+import { useEnrollmentStore } from '@/stores/enrollment'
 
+const store = useEnrollmentStore()
 const router = useRouter()
 const email = ref('')
 const password = ref('')
@@ -189,7 +197,6 @@ const passwordError = ref('')
 const showDialog = ref(false)
 const track = ref('')
 const status = ref('')
-const gradeLevel = ref<string>()
 const schoolYear = ref(getIncomingSchoolYear())
 const errorSelect = reactive({ gradeLevel: '', schoolYear: '', status: '', track: '' })
 
@@ -207,7 +214,7 @@ function goDialog() {
 }
 
 function validate(): boolean {
-  errorSelect.gradeLevel = gradeLevel.value ? '' : 'Select a Grade Level'
+  errorSelect.gradeLevel = store.form.gradeLevel ? '' : 'Select a Grade Level'
   errorSelect.track = track.value ? '' : 'Select a track'
   errorSelect.status = status.value ? '' : 'Select a status'
   errorSelect.schoolYear = schoolYear.value === getIncomingSchoolYear() ? '' : 'Invalid school year'
@@ -220,11 +227,18 @@ function proceed() {
   router.push({
     path: '/admission',
     query: {
-      grade: gradeLevel.value,
+      grade: store.form.gradeLevel,
       track: track.value,
       status: status.value,
       schoolYear: schoolYear.value,
     },
   })
+}
+
+function clearLogin() {
+  email.value = ''
+  password.value = ''
+  emailError.value = ''
+  passwordError.value = ''
 }
 </script>
