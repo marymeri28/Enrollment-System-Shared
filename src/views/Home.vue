@@ -40,11 +40,11 @@
         <!-- Register -->
         <div class="rounded-lg border border-gray-400 bg-white/70 p-3">
           <p class="mb-3 text-sm">For New Enrollees, click the Register button below</p>
-          <button @click="goDialog"
-            class="w-full cursor-pointer rounded-lg border border-gray-500 bg-white px-7 py-2 text-center text-sm font-semibold text-blue-950 hover:bg-gray-200">
+          <button type="button" @click="goDialog" :disabled="!enrollmentOpen"
+            class="w-full cursor-pointer rounded-lg border border-gray-500 bg-white px-7 py-2 text-center text-sm font-semibold text-blue-950 enabled:hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50">
             Register
           </button>
-          <p class="mt-3 text-sm">The Register button is only enabled during enrollment periods</p>
+          <p v-if="!enrollmentOpen" class="mt-3 text-sm">Registration period is closed</p>
         </div>
 
         <!-- Login -->
@@ -64,7 +64,7 @@
           </div>
 
           <div class="flex justify-end py-2">
-            <RouterLink to="/forgot-password" class="text-[13px] text-blue-950 hover:underline">
+            <RouterLink to="/forgotpassword" class="text-[13px] text-blue-950 hover:underline">
               Forgot Password?
             </RouterLink>
           </div>
@@ -185,7 +185,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import Label from '@/components/ui/label/Label.vue'
-import { getIncomingSchoolYear } from '@/utils/schoolYear'
+import { getIncomingSchoolYear, isEnrollmentOpen } from '@/utils/schoolYear'
 import { useEnrollmentStore } from '@/stores/enrollment'
 
 const store = useEnrollmentStore()
@@ -207,7 +207,10 @@ function login() {
   router.push('/admission')
 }
 
+const enrollmentOpen = isEnrollmentOpen()
+
 function goDialog() {
+  if (!isEnrollmentOpen()) return
   showDialog.value = true
 }
 

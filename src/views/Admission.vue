@@ -64,7 +64,7 @@
               Back
             </button>
 
-            <button :disabled="!agreed" @click="router.push('/profileverification')"
+            <button :disabled="!agreed || !isValidGrade" @click="router.push('/profileverification')"
               class="w-full cursor-pointer rounded-lg bg-white/80 px-4 py-1.5 font-serif text-sm font-semibold text-blue-950 enabled:hover:bg-gray-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-36">
               Proceed
             </button>
@@ -79,7 +79,7 @@
         <div class="border-b p-4 pr-12">
           <DialogTitle class="text-lg sm:text-xl">Terms and Conditions</DialogTitle>
           <DialogDescription class="text-xs sm:text-[13px]">
-            ComEs (MCCNHS Online Enrollment System) · Last updated: November 25, 2026
+            ComEs (MCCNHS Online Enrollment System) · Last updated: December 11, 2026
           </DialogDescription>
         </div>
 
@@ -137,7 +137,8 @@ const requirementsByGrade: Record<string, string[]> = {
     'PSA Birth Certificate (NSO is still acceptable but PSA is preferred)',
     "Learner's Report Card (SF 9)",
     'Recent 2x2 Photos (1 pc only)',
-    '1 Long Folder (Green-Male/Orange-Female)'
+    '1 Long Folder (Green-Male/Orange-Female)',
+    'Certificate of Good Moral Character'
   ],
   '12': [
     'Original SF9 (Report Card)',
@@ -152,7 +153,9 @@ const stepsByGrade: Record<string, string[]> = {
     'Document Submission'
   ],
   '12': [
-    'none yet'
+    'Profile Verification',
+    'Profile Entry',
+    'Document Submission'
   ]
 }
 
@@ -205,7 +208,7 @@ const terms: TermsSection[] = [
       'The School processes personal information in accordance with the Data Privacy Act of 2012 (Republic Act No. 10173) and its implementing rules.'
     ],
     items: [
-      'Information collected: learner and guardian details, contact information, previous school and academic records, grade level, track, status, uploaded documents, and account login details.',
+      'Information collected: learner and guardian details (including name, birthdate, sex, address, religion, Indigenous community membership and disability, if any), contact information, previous school and academic records, grade level, strand, status, uploaded documents, and account login details.',
       'Purpose: enrollment, verification, class and record management, communication with learners and parents, and compliance with DepEd requirements.',
       'Sharing: information is shared only with authorized School personnel and with DepEd or other government bodies when required by law. It is not sold or used for advertising.',
       'Protection and retention: the School applies reasonable security measures and keeps records only as long as needed for the purposes above or as required by law and DepEd retention rules.',

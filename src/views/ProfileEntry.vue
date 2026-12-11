@@ -239,7 +239,7 @@
                     class="flex flex-col gap-1 font-serif font-normal text-black sm:flex-row sm:items-center sm:gap-2">
                     If yes, please specify:
                     <input id="pwdSpecify" type="text" maxlength="100" :value="form.pwdSpecify"
-                      :disabled="form.isPWD === 'No'" @input="onInput($event, 'pwdSpecify', cleanText)"
+                      :disabled="form.isPWD === 'No'" @input="onInput($event, 'pwdSpecify', cleanText,toUpper)"
                       class="h-6 w-full rounded-md border border-gray-500 bg-gray-100 px-2 py-0.5 text-xs disabled:cursor-not-allowed disabled:opacity-50 sm:w-52"
                       placeholder="e.g., Visual Impairment (if applicable)" />
                   </label>
@@ -254,7 +254,7 @@
                   <span class="text-red-600">*</span>Current Address
                 </Label>
                 <input id="address" type="text" maxlength="150" :value="form.address"
-                  @input="onInput($event, 'address', cleanText)"
+                  @input="onInput($event, 'address', cleanText, toUpper)"
                   class="h-7 w-full rounded-md border border-gray-500 bg-gray-100 px-2 py-1 text-xs"
                   placeholder="Enter current address" />
                 <p v-if="errors.address" class="text-[11px] text-red-900">{{ errors.address }}</p>
@@ -412,6 +412,7 @@ watch(birthdate, (b) => {
 
 function proceed() {
   if (!agreed.value || !validate()) return
+  sessionStorage.setItem('profileDone', 'true')
   router.push('/document')
 }
 </script>

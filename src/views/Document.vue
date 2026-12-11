@@ -19,13 +19,14 @@
         </CardContent>
       </Card>
 
+      <p v-if="error" class="mt-2 text-xs text-red-300">{{ error }}</p>
       <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         <button type="button" @click="router.push('/profileentry')"
           class="w-full cursor-pointer rounded-lg border bg-white/80 px-3 py-1 font-serif text-xs font-semibold text-blue-950 hover:bg-gray-400 sm:w-28">
           Back
         </button>
 
-        <button type="button" :disabled="!allUploaded" @click="submit"
+        <button type="button" :disabled="!allUploaded || sending" @click="submit"
           class="w-full cursor-pointer rounded-lg bg-white/80 px-3 py-1 font-serif text-xs font-semibold text-blue-950 enabled:hover:bg-gray-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-28">
           Submit
         </button>
@@ -41,7 +42,8 @@
       </CardHeader>
 
       <CardContent class="px-2 pb-2">
-        <button type="button" @click="router.push('/')"  class="w-full cursor-pointer rounded-lg border bg-white/80 px-3 py-1 font-serif text-xs font-semibold text-blue-950 hover:bg-gray-400 sm:w-28">
+        <button type="button" @click="goHome"
+          class="w-full cursor-pointer rounded-lg border bg-white/80 px-3 py-1 font-serif text-xs font-semibold text-blue-950 hover:bg-gray-400 sm:w-28">
           Home
         </button>
 
@@ -53,32 +55,62 @@
 
 <script setup lang="ts">
 import { reactive, computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import FileUpload from '@/components/ui/FileUpload.vue'
-import { useRouter } from 'vue-router'
+import { useEnrollmentStore } from '@/stores/enrollment'
+
+const USE_MOCK = true // set to false when the backend is ready
 
 const router = useRouter()
+const store = useEnrollmentStore()
 const step = ref<'upload' | 'done'>('upload')
+const sending = ref(false)
+const error = ref('')
 
-function submit() {
-  if (!allUploaded.value) return
-  // later: send `files` to your backend here
-  step.value = 'done'
+const byGrade: Record<string, { id: string; label: string }[]> = {
+  '11': [
+    { id: 'psa', label: 'PSA Birth Certificate' },
+    { id: 'sf9', label: "Learner's Report Card (SF 9)" },
+    { id: 'photo', label: '2×2 Photo' },
+    { id: 'goodMoral', label: 'Certificate of Good Moral Character' },
+  ],
+  '12': [
+    { id: 'sf9', label: 'Original SF9 (Report Card)' },
+    { id: 'confirmationSlip', label: 'Enrollment Confirmation Slip' },
+  ],
+}
+const documents = byGrade[store.form.gradeLevel] ?? byGrade['11']!
+
+const files = reactive<Record<string, File | null>>(
+  Object.fromEntries(documents.map((d) => [d.id, null])),
+)
+const allUploaded = computed(() => documents.every((d) => files[d.id]))
+
+async function submit() {
+  if (!allUploaded.value || sending.value) return
+  sending.value = true
+  error.value = ''
+  try {
+    if (!USE_MOCK) {
+      const body = new FormData()
+      body.append('data', JSON.stringify(store.form))
+      for (const [id, file] of Object.entries(files)) if (file) body.append(id, file)
+      const res = await fetch('/api/enrollment', { method: 'POST', body })
+      if (!res.ok) throw new Error('Request failed')
+    }
+    sessionStorage.removeItem('enrollment')
+    sessionStorage.removeItem('verified')
+    sessionStorage.removeItem('profileDone')
+    step.value = 'done'
+  } catch {
+    error.value = 'Submission failed. Please try again.'
+  } finally {
+    sending.value = false
+  }
 }
 
-const documents = [
-  { id: 'psa', label: 'PSA Birth Certificate' },
-  { id: 'sf9', label: "Learner's Report Card (SF 9)" },
-  { id: 'photo', label: '2×2 Photo' },
-  { id: 'goodMoral', label: 'Certificate of Good Moral Character' },
-]
-
-const files = reactive<Record<string, File | null>>({
-  psa: null,
-  sf9: null,
-  photo: null,
-  goodMoral: null,
-})
-
-const allUploaded = computed(() => documents.every((d) => files[d.id]))
+function goHome() {
+  window.location.href = '/' // reloads, so the form is emptied
+}
 </script>

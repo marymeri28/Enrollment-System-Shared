@@ -33,7 +33,7 @@
                     </button>
                 </p>
 
-                <button type="submit" @click="verify" :disabled="code.length < 6 || !secondsLeft"
+                <button type="submit" :disabled="code.length < 6 || !secondsLeft"
                     class="mt-3 w-full cursor-pointer rounded-lg border border-gray-500 bg-white/80 py-1.5 text-sm font-semibold text-blue-950 hover:bg-gray-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white/80">
                     Verify
                 </button>
@@ -100,30 +100,30 @@ function onType(e: Event, i: number) {
 }
 
 function onBackspace(e: Event, i: number) {
-  if (digits.value[i] || i === 0) return
-  e.preventDefault()
-  digits.value[i - 1] = ''
-  boxes[i - 1]?.focus()
+    if (digits.value[i] || i === 0) return
+    e.preventDefault()
+    digits.value[i - 1] = ''
+    boxes[i - 1]?.focus()
 }
 
 
 function onPaste(e: ClipboardEvent) {
-  const text = e.clipboardData?.getData('text').replace(/\D/g, '') ?? ''
-  if (text) fill(0, text)
+    const text = e.clipboardData?.getData('text').replace(/\D/g, '') ?? ''
+    if (text) fill(0, text)
 }
 
 function resend() {
-  // TODO: call your backend to send a new code
-  digits.value = ['', '', '', '', '', '']
-  error.value = ''
-  sentAt.value = now.value = Date.now()
-  boxes[0]?.focus()
+    // TODO: call your backend to send a new code
+    digits.value = ['', '', '', '', '', '']
+    error.value = ''
+    sentAt.value = now.value = Date.now()
+    boxes[0]?.focus()
 }
 
 
 function verify() {
-  if (code.value.length < 6 || !secondsLeft.value) return
-  sessionStorage.setItem('verified', 'true')
-  router.push('/profileentry')
+    if (code.value.length < 6 || !secondsLeft.value) return
+    sessionStorage.setItem('verified', 'true')
+    router.push('/profileentry')
 }
 </script>

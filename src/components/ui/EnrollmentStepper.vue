@@ -36,7 +36,7 @@
 
 
 <script setup lang="ts">
-import { UserCheck, UserRoundPlus, FilePlus } from '@lucide/vue'
+import { UserCheck, UserRoundPlus, FilePlus, Presentation } from '@lucide/vue'
 import {
   Stepper, StepperDescription, StepperIndicator, StepperItem,
   StepperSeparator, StepperTitle, StepperTrigger,
@@ -57,5 +57,6 @@ const steps = [
   { step: 1, title: 'Profile Verification', description: 'Verifies and creates your portal account', icon: UserCheck },
   { step: 2, title: 'Profile Entry', description: 'Basic Student Information', icon: UserRoundPlus },
   { step: 3, title: 'Document Submission', description: 'Submit required documents', icon: FilePlus },
+  
 ]
 </script>
