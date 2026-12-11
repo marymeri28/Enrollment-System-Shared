@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table'
 import { useEnrollmentStore } from '@/enrollment/application/enrollmentStore'
 import { missingDocs, type Enrollee } from '@/enrollment/domain/Enrollment'
+import { formatStatus } from '@/utils/formatStatus'
 
 const store = useEnrollmentStore()
 onMounted(() => store.load())
@@ -104,12 +105,8 @@ const statusVariant = (status: string) =>
     </div>
 
     <div class="flex flex-wrap gap-2">
-      <Button
-        size="sm"
-        class="rounded-full cursor-pointer"
-        :variant="onlyMissing ? 'default' : 'outline'"
-        @click="onlyMissing = !onlyMissing"
-      >
+      <Button size="sm" class="rounded-full cursor-pointer" :variant="onlyMissing ? 'default' : 'outline'"
+        @click="onlyMissing = !onlyMissing">
         Missing documents only
       </Button>
     </div>
@@ -148,9 +145,10 @@ const statusVariant = (status: string) =>
                 </Badge>
               </TableCell>
               <TableCell>
-                <Badge :variant="statusVariant(s.status)">
-                  {{ capitalize(s.status) }}
+                <Badge variant="outline">
+                  {{ formatStatus(s.status) }}
                 </Badge>
+
               </TableCell>
             </TableRow>
 
@@ -163,24 +161,17 @@ const statusVariant = (status: string) =>
         </Table>
 
         <!-- Bottom Pagination Bar (10 students per page) -->
-        <div
-          v-if="filtered.length > 0"
-          class="flex flex-col items-center justify-between gap-3 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:text-sm"
-        >
+        <div v-if="filtered.length > 0"
+          class="flex flex-col items-center justify-between gap-3 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:text-sm">
           <span>
             Showing
-            <strong class="text-foreground">{{ (page - 1) * pageSize + 1 }}</strong>–<strong class="text-foreground">{{ Math.min(page * pageSize, filtered.length) }}</strong>
+            <strong class="text-foreground">{{ (page - 1) * pageSize + 1 }}</strong>–<strong class="text-foreground">{{
+              Math.min(page * pageSize, filtered.length) }}</strong>
             of <strong class="text-foreground">{{ filtered.length }}</strong> students
           </span>
 
           <div class="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              :disabled="page <= 1"
-              class="cursor-pointer"
-              @click="page--"
-            >
+            <Button variant="outline" size="sm" :disabled="page <= 1" class="cursor-pointer" @click="page--">
               <ChevronLeft class="mr-1 size-4" />
               Previous
             </Button>
@@ -189,13 +180,7 @@ const statusVariant = (status: string) =>
               Page {{ page }} of {{ totalPages }}
             </span>
 
-            <Button
-              variant="outline"
-              size="sm"
-              :disabled="page >= totalPages"
-              class="cursor-pointer"
-              @click="page++"
-            >
+            <Button variant="outline" size="sm" :disabled="page >= totalPages" class="cursor-pointer" @click="page++">
               Next
               <ChevronRight class="ml-1 size-4" />
             </Button>

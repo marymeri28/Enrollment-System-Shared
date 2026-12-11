@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuthStore } from '@/identity/application/authStore'
 import { type DocType } from '@/enrollment/domain/Enrollment'
 import { DOC_ITEMS } from '../domain/Student'
+import Select from '@/components/ui/select/Select.vue'
+import { formatStatus } from '@/utils/formatStatus'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -86,11 +88,11 @@ const selectedSection = ref('')
 const processing = ref(false)
 const actionError = ref('')
 
-const eligibleSections = computed(() => 
+const eligibleSections = computed(() =>
   matchingSections.value.filter(
-  (s: any) =>
-  Number(s.grade) === Number(gradeLevel.value) && 
-  String(s.strand).toUpperCase() === String(strandLevel.value.toUpperCase())
+    (s: any) =>
+      Number(s.grade) === Number(gradeLevel.value) &&
+      String(s.strand).toUpperCase() === String(strandLevel.value.toUpperCase())
   )
 )
 
@@ -108,14 +110,14 @@ async function runAction(path: string, body?: object) {
       },
       body: body ? JSON.stringify(body) : undefined,
     })
-    
+
     const data = await res.json()
-    if(!res.ok) {
+    if (!res.ok) {
       actionError.value = data.message || 'Request failed'
       return null
     }
     await loadProfile()
-    return data 
+    return data
   } catch (err: any) {
     actionError.value = err.message || 'Network error'
     return null
@@ -124,18 +126,26 @@ async function runAction(path: string, body?: object) {
   }
 }
 
+async function approveEnrollmentForm() {
+  const data = await runAction('approve-form')
+  if (!data) return
+  message.value = data.emailSent
+    ? 'Approved! Enrollment form link sent to the student.'
+    : `Approved, but the email failed. Send this link: ${data.formLink}`
+}
+
 async function assignSectionAndEmailPassword() {
   const data = await runAction('assign', { sectionId: Number(selectedSection.value) })
-  if(!data) return
+  if (!data) return
   selectedSection.value = ''
   message.value = data.emailSent
-  ? 'Enrolled! Portal credentials emailed to the studens'
-  : 'Enrolled!, but the email failed. Password: ${data.generatedPassword}'
+    ? 'Enrolled! Portal credentials emailed to the studens'
+    : 'Enrolled!, but the email failed. Password: ${data.generatedPassword}'
 }
 </script>
 
 <template>
-<div class="w-full space-y-5 p-4 sm:p-6">
+  <div class="w-full space-y-5 p-4 sm:p-6">
     <div v-if="auth.role !== 'student'">
       <Button as-child variant="ghost" size="sm" class="-ml-2 text-muted-foreground hover:text-foreground">
         <RouterLink to="/students">
@@ -166,21 +176,22 @@ async function assignSectionAndEmailPassword() {
         <div class="space-y-1">
           <div class="flex items-center gap-2.5">
             <h1 class="whitespace-nowrap text-2xl font-bold tracking-tight sm:text-3xl">{{ fullName }}</h1>
-            <Badge :variant="student.status === 'enrolled' ? 'default' : 'secondary'" class="rounded-full px-2.5">
-              {{ capitalize(student.status) }}
+            <Badge variant="outline">
+              {{ formatStatus(student.status) }}
             </Badge>
+
           </div>
 
           <div class="space-y-0.5 text-xs text-muted-foreground sm:text-sm">
             <p class="flex items-center gap-1.5">
               <IdCard class="size-4 shrink-0" />
               <span>LRN: <strong class="font-mono font-medium text-foreground">{{ student.lrn || 'Not assigned'
-                  }}</strong></span>
+              }}</strong></span>
             </p>
             <p class="flex items-center gap-1.5">
               <Mail class="size-4 shrink-0" />
               <span>Email: <strong class="font-medium text-foreground">{{ student.email || 'Not assigned'
-                  }}</strong></span>
+              }}</strong></span>
             </p>
           </div>
         </div>
@@ -193,17 +204,30 @@ async function assignSectionAndEmailPassword() {
         <span>{{ message }}</span>
       </div>
 
-        <p v-if="actionError" class="text-sm text-destructive">
-          {{ actionError }}
-        </p>
+      <p v-if="actionError" class="text-sm text-destructive">
+        {{ actionError }}
+      </p>
 
-        <Button v-if="auth.role === 'admin' && student.status === 'pending'" :disabled="processing">
+      <Button v-if="auth.role === 'admin' && student.status === 'pending'" :disabled="processing"
+        @click="approveEnrollmentForm">
+        Approve & Send Form
+      </Button>
 
+      <div v-if="auth.role === 'admin' && student.status === 'submitted'" class="flex gap-2">
+        <Select v-model="selectedSection" class="rounded-md border bg-background px-3 text-sm">
+          <option value="" disabled>Select Section</option>
+          <option v-for="s in eligibleSections" :key="s.id" :value="s.id" :disabled="s.taken >= s.capacity">
+            {{ s.name }} {{ s.taken }} {{ s.capacity }}
+          </option>
+        </Select>
+        <Button :disabled="processing || !selectedSection" @click="assignSectionAndEmailPassword">
+          Enroll & Email Password
         </Button>
+      </div>
 
 
       <!-- Tabs Bar -->
-          <Tabs default-value="learner" class="w-full space-y-4">
+      <Tabs default-value="learner" class="w-full space-y-4">
         <TabsList class="overflow-visible">
           <TabsTrigger value="learner" class="cursor-pointer">
             Learner Info
@@ -228,10 +252,8 @@ async function assignSectionAndEmailPassword() {
             </span>
 
             <!-- Hover Popover Card (Shows missing documents without clicking) -->
-            <div
-              v-if="lacking.length > 0"
-              class="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-xl border bg-popover p-3 text-left text-xs text-popover-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:translate-y-0 group-hover:opacity-100"
-            >
+            <div v-if="lacking.length > 0"
+              class="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-xl border bg-popover p-3 text-left text-xs text-popover-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:translate-y-0 group-hover:opacity-100">
               <p class="mb-1.5 font-semibold text-destructive">
                 Missing Documents ({{ lacking.length }}):
               </p>
@@ -286,7 +308,7 @@ async function assignSectionAndEmailPassword() {
                   <dt class="text-muted-foreground">Indigenous People</dt>
                   <dd class="font-medium">
                     {{ student.isIndigenous ? `Yes (${student.indigenousTypeName || student.indigenousTypeOthers ||
-                    'Specified'})` : 'No' }}
+                      'Specified'})` : 'No' }}
                   </dd>
                 </div>
                 <div>
@@ -306,7 +328,17 @@ async function assignSectionAndEmailPassword() {
           <AddressTab :student-id="student.id" :initial-addresses="student.addresses"
             :initial-guardians="student.guardians" @saved="loadProfile" />
         </TabsContent>
-
+        <TabsContent value="documents">
+          <Card>
+            <CardContent class="space-y-3 pt-6 text-sm">
+              <label v-for="d in DOC_ITEMS" :key="d.key" class="flex items-center gap-2">
+                <input type="checkbox" :checked="student.docs?.[d.key]" :disabled="auth.role !== 'admin'"
+                  @change="onTick(d.key as DocType, $event)" />
+                {{ d.label }}
+              </label>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   </div>

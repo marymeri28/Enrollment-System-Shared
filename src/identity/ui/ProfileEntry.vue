@@ -331,88 +331,56 @@
 
 </template>
 <script setup lang="ts">
+import { computed, onMounted, toRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { reactive, watch, ref } from 'vue'
 import {
   capitalizeWords, cleanName, cleanSuffix, cleanContact, cleanDigits, cleanInputEvent,
 } from '@/utils/inputCleaners'
-import { isValidContact, isValidLRN } from '@/utils/validators'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { DateFormatter, getLocalTimeZone, today, type DateValue } from '@internationalized/date'
+import { DateFormatter, getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date'
 import { CalendarIcon } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { getIncomingSchoolYear } from '@/utils/schoolYear'
+import { useEnrollmentStore } from '@/stores/enrollment'
 
 const router = useRouter()
+const store = useEnrollmentStore()
+const form = store.form
+const errors = store.errors
 
-const birthdate = ref<DateValue>()
+const religion = toRef(store.form, 'religion')
+const birthdate = computed<DateValue | undefined>({
+  get: () => (form.birthdate ? parseDate(form.birthdate) : undefined),
+  set: (value) => { form.birthdate = value?.toString() ?? '' },
+})
+
 const maxDate = today(getLocalTimeZone())
 const df = new DateFormatter('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
 const defaultPlaceholder = today(getLocalTimeZone()).subtract({ years: 16 })
 
-const religion = ref('')
-
 const religions = [
-  'Roman Catholic',
-  'Islam',
-  'Iglesia ni Cristo',
-  'Born Again Christian',
-  'Evangelical Christian',
-  'Aglipayan (Philippine Independent Church)',
-  'Seventh-day Adventist',
-  'Baptist',
-  "Jehovah's Witness",
-  'Latter-day Saints (Mormon)',
-  'United Church of Christ in the Philippines',
-  'Methodist',
-  'Buddhism',
-  'Hinduism',
-  'None',
-  'Others',
+  'Roman Catholic', 'Islam', 'Iglesia ni Cristo', 'Born Again Christian', 'Evangelical Christian',
+  'Aglipayan (Philippine Independent Church)', 'Seventh-day Adventist', 'Baptist', "Jehovah's Witness",
+  'Latter-day Saints (Mormon)', 'United Church of Christ in the Philippines', 'Methodist',
+  'Buddhism', 'Hinduism', 'None', 'Others',
 ]
 
-const form = reactive({
-  schoolYear: getIncomingSchoolYear(),
-  gradeLevel: '',
-  lrn: '',
-  lastName: '',
-  firstName: '',
-  middleName: '',
-  noMiddle: false,
-  suffix: '',
-  hasSuffix: false,
-  age: '',
-  sex: '',
-  isIP: '',
-  ipSpecify: '',
-  isPWD: '',
-  pwdSpecify: '',
-  address: '',
-  fathersName: '',
-  mothersMaiden: '',
-  legalGuardian: '',
-  contactNum: '',
-})
-
-const errors = reactive<Record<string, string>>({})
-
-type TextField = Exclude<keyof typeof form, 'noMiddle' | 'hasSuffix'>
+type TextField =
+  | 'gradeLevel' | 'lrn' | 'lastName' | 'firstName' | 'middleName' | 'suffix' | 'ipSpecify'
+  | 'pwdSpecify' | 'address' | 'fathersName' | 'mothersMaiden' | 'legalGuardian' | 'contactNum'
 
 function onInput(e: Event, field: TextField, clean: (v: string) => string, format?: (v: string) => string) {
   form[field] = cleanInputEvent(e, clean, format)
   errors[field] = ''
 }
 
-
 const cleanText = (v: string) => v.replace(/^\s+/, '').replace(/\s{2,}/g, ' ')
 
-// Disable + clear fields when turned off
 watch(() => form.noMiddle, (on) => { if (on) { form.middleName = ''; errors.middleName = '' } })
 watch(() => form.hasSuffix, (on) => { if (!on) { form.suffix = ''; errors.suffix = '' } })
 watch(() => form.isIP, (v) => {
@@ -424,7 +392,7 @@ watch(() => form.isPWD, (v) => {
   if (v === 'No') { form.pwdSpecify = ''; errors.pwdSpecify = '' }
 })
 watch(() => form.sex, () => { errors.sex = '' })
-watch(religion, () => { errors.religion = '' })
+watch(() => form.religion, () => { errors.religion = '' })
 
 // Age fills in from Birthdate
 watch(birthdate, (b) => {
@@ -434,43 +402,13 @@ watch(birthdate, (b) => {
   let age = t.year - b.year
   if (t.month < b.month || (t.month === b.month && t.day < b.day)) age--
   form.age = String(age)
+}, { immediate: true })
+
+onMounted(() => {
+  if (!form.email) router.replace('/register')
 })
 
-function validate(): boolean {
-  errors.schoolYears = /^\d{4}-\d{4}$/.test(form.schoolYear) ? '' : 'Use the format 2027-2028'
-  errors.gradeLevel = ['11', '12'].includes(form.gradeLevel) ? '' : 'Enter 11 or 12'
-  errors.lrn = !form.lrn || isValidLRN(form.lrn) ? '' : 'LRN must be 12 digits'
-
-  errors.lastName = form.lastName.trim() ? '' : 'Enter last name'
-  errors.firstName = form.firstName.trim() ? '' : 'Enter first name'
-  errors.middleName = form.noMiddle || form.middleName.trim() ? '' : 'Enter middle name or tick the box'
-  errors.suffix = !form.hasSuffix || form.suffix.trim() ? '' : 'Enter suffix or untick the box'
-
-  errors.birthdate = birthdate.value ? '' : 'Select your birthdate'
-  errors.sex = form.sex ? '' : 'Select sex'
-  errors.religion = religion.value ? '' : 'Select a religion'
-
-  errors.isIP = form.isIP ? '' : 'Select Yes or No'
-  errors.ipSpecify = form.isIP === 'Yes' && !form.ipSpecify.trim() ? 'Please specify' : ''
-  errors.isPWD = form.isPWD ? '' : 'Select Yes or No'
-  errors.pwdSpecify = form.isPWD === 'Yes' && !form.pwdSpecify.trim() ? 'Please specify' : ''
-
-  errors.address = form.address.trim() ? '' : 'Enter current address'
-  errors.fathersName = form.fathersName.trim() ? '' : "Enter father's name"
-  errors.mothersMaiden = form.mothersMaiden.trim() ? '' : "Enter mother's maiden name"
-  errors.legalGuardian = form.legalGuardian.trim() ? '' : "Enter legal guardian's name"
-  errors.contactNum = isValidContact(form.contactNum) ? '' : 'Use the format 09XX-XXX-XXXX'
-
-  const first = Object.keys(errors).find((k) => errors[k])
-  if (first) {
-    document.getElementById(first)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    return false
-  }
-  return true
-}
-
 function next() {
-  if (!validate()) return
-  router.push('/document')
+  if (store.validate()) router.push('/document')
 }
 </script>

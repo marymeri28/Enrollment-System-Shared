@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
@@ -13,7 +14,31 @@ export const app = new Hono()
 
 app.use(requestId())
 app.use(logger())
-app.use(secureHeaders())
+app.use(
+  secureHeaders({
+    crossOriginResourcePolicy: 'cross-origin',
+  })
+)
+
+// Serve uploaded student documents safely using Bun.file() (replaces deprecated serveStatic)
+app.get('/uploads/*', async (c) => {
+  const uploadsRoot = path.resolve(process.cwd(), 'uploads')
+  const relativePath = c.req.path.replace(/^\/uploads\//, '')
+  const filePath = path.resolve(uploadsRoot, relativePath)
+
+  // Block directory traversal (e.g. /uploads/../.env)
+  if (!filePath.startsWith(uploadsRoot + path.sep)) {
+    return c.json({ message: 'Forbidden' }, 403)
+  }
+
+  const file = Bun.file(filePath)
+  if (!(await file.exists())) {
+    return c.json({ message: 'File not found' }, 404)
+  }
+
+  return new Response(file)
+})
+
 app.use(
   '/api/*',
   cors({
@@ -21,7 +46,13 @@ app.use(
     allowHeaders: ['Content-Type', 'Authorization'],
   })
 )
-app.use('/api/*', bodyLimit({ maxSize: 100 * 1024 }))
+
+// Allow up to 15 MB for student document image uploads, 100 KB for standard JSON requests
+app.use('/api/students/*/upload-docs', bodyLimit({ maxSize: 15 * 1024 * 1024 }))
+app.use('/api/*', async (c, next) => {
+  if (c.req.path.endsWith('/upload-docs')) return next()
+  return bodyLimit({ maxSize: 100 * 1024 })(c, next)
+})
 
 app.route('/api/auth', auth)
 app.route('/api/students', learner)

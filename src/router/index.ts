@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/app/layouts/AppLayout.vue'
-import EnrollmentLayout from '@/layouts/EnrollmentLayout.vue' // adjust path if saved in @/layouts/EnrollmentLayout.vue
+import EnrollmentLayout from '@/layouts/EnrollmentLayout.vue'
 import { useAuthStore } from '@/identity/application/authStore'
 import type { Role } from '@/identity/domain/Role'
 
@@ -39,6 +39,18 @@ const router = createRouter({
           alias: '/profileverification',
           name: 'register',
           component: () => import('@/identity/ui/ProfileVerification.vue'),
+          meta: { step: 1, public: true },
+        },
+        {
+          path: '/admission',
+          name: 'admission',
+          component: () => import('@/identity/ui/Admission.vue'),
+          meta: { step: 1, public: true },
+        },
+        {
+          path: '/otpverification',
+          name: 'otp',
+          component: () => import('@/identity/ui/OtpPinVerification.vue'),
           meta: { step: 1, public: true },
         },
         {
@@ -93,12 +105,12 @@ const router = createRouter({
 router.beforeEach((to) => {
   const auth = useAuthStore()
 
-  // Already logged in: skip the login page (but allow finishing Steps 2 & 3 of enrollment)
+  // Already logged in: skip the login page
   if (to.name === 'login' && auth.isLoggedIn) {
     return homePathFor(auth)
   }
 
-  // Public pages (Login + 3-step Enrollment Wizard) are open to everyone
+  // Public pages (Login + Enrollment Wizard) are open to everyone
   if (to.meta.public) return true
 
   // Everything else needs a login

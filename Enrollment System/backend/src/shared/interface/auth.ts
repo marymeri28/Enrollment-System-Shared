@@ -11,6 +11,7 @@ import { generateVerificationPin, sendVerificationPinEmail } from '../utils/mail
  * Purpose: Manages public account registration (Students & Teachers), email PIN verification,
  *          login, HS256 JWT issuance, and route-level role authorization middleware.
  */
+
 export const auth = new Hono()
 
 // Defines the structure and allowed values stored inside each signed JWT payload
@@ -39,7 +40,7 @@ const registerSchema = z.object({
   lastName: z.string().optional(),
   suffix: z.string().nullable().optional(),
   email: z.string().email('Valid email is required'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(6, 'Password must be at least 6 characters').optional(),
   role: z.enum(['student', 'teacher']).optional().default('student'),
   lrn: z.string().regex(/^\d{12}$/, 'LRN must be exactly 12 digits').optional(),
   grade: z.union([z.literal(11), z.literal(12)]).optional().default(11),
@@ -59,10 +60,12 @@ const registerSchema = z.object({
  * Purpose: Sends a 6-digit PIN (10-minute expiry) to the applicant's email.
  * Access: Public. One PIN per email per minute.
  */
+
+
 auth.post('/send-pin', async (c) => {
   const parsed = z.object({ email: z.string().email() }).safeParse(await c.req.json())
   if (!parsed.success) return c.json({ message: 'Valid email is required' }, 400)
-  const { email } = parsed.data
+  const email = parsed.data.email.trim().toLowerCase()
 
   const [existing] = await db`SELECT id FROM users WHERE email = ${email}`
   if (existing) return c.json({ message: 'This email is already registered' }, 409)
@@ -73,44 +76,66 @@ auth.post('/send-pin', async (c) => {
     VALUES (${email}, ${pin}, NOW() + INTERVAL '10 minutes')
     ON CONFLICT (email)
     DO UPDATE SET pin_code = EXCLUDED.pin_code, expires_at = EXCLUDED.expires_at,
-                  verified = FALSE, attempts = 0
+    verified = FALSE, attempts = 0
     WHERE email_verifications.verified
-       OR email_verifications.expires_at < NOW() + INTERVAL '9 minutes'
+    OR email_verifications.expires_at < NOW() + INTERVAL '9 minutes'
     RETURNING email
   `
   if (!saved) return c.json({ message: 'Please wait a minute before requesting another PIN' }, 429)
 
+  try {
   await sendVerificationPinEmail(email, pin)
+} catch (err) {
+  console.error('PIN email failed:', err)
+  if (process.env.DEV_SHOW_PIN !== 'true') {
+    return c.json({ message: 'Could not send the PIN e-mail' }, 500)
+  }
+  console.log(`\n>>> PIN for ${email}: ${pin}\n`)
+}
+
   return c.json({ message: 'Verification PIN sent to your email.' })
 })
+
 
 /**
  * POST /api/auth/verify-pin
  * Purpose: Verifies the 6-digit PIN (maximum 5 attempts).
  * Access: Public.
  */
+
+
 auth.post('/verify-pin', async (c) => {
   const parsed = z
     .object({ email: z.string().email(), pin: z.string().regex(/^\d{6}$/) })
     .safeParse(await c.req.json())
   if (!parsed.success) return c.json({ message: 'Enter a valid email and 6-digit PIN' }, 400)
-  const { email, pin } = parsed.data
+  const email = parsed.data.email.trim().toLowerCase()
+  const { pin } = parsed.data
 
-  // Count the attempt first, so parallel guesses can't skip the limit
-  const [record] = await db`
-    UPDATE email_verifications
-    SET attempts = attempts + 1
-    WHERE email = ${email} AND attempts < 5 AND expires_at > NOW()
-    RETURNING pin_code
+  const [row] = await db`
+    SELECT pin_code, attempts, expires_at > NOW() AS active
+    FROM email_verifications WHERE email = ${email}
   `
-  if (!record || record.pin_code !== pin) {
-    return c.json({ message: 'Invalid or expired PIN. Request a new one if this continues.' }, 400)
+  console.log('PIN check:', { typed: pin, saved: row?.pin_code, attempts: row?.attempts, active: row?.active })
+
+  if (!row) return c.json({ message: 'No PIN was requested for this e-mail' }, 400)
+  if (!row.active) return c.json({ message: 'This PIN has expired' }, 400)
+
+  // Count the attempt in the same statement that checks the limit
+  const [counted] = await db`
+    UPDATE email_verifications SET attempts = attempts + 1
+    WHERE email = ${email} AND attempts < 5
+    RETURNING email
+  `
+  if (!counted) return c.json({ message: 'Too many tries. Click Resend' }, 400)
+
+  if (String(row.pin_code).trim() !== pin) {
+    return c.json({ message: 'Wrong PIN. Check the newest MCCNHS e-mail' }, 400)
   }
 
-  // Give the student 30 minutes to finish registering
   await db`
     UPDATE email_verifications
-    SET verified = TRUE, expires_at = NOW() + INTERVAL '30 minutes'
+    SET verified = TRUE, expires_at = NOW() + INTERVAL '2 hours'
     WHERE email = ${email}
   `
   return c.json({ verified: true, message: 'Email verified successfully!' })
@@ -139,6 +164,10 @@ auth.post('/register', async (c) => {
     }
   }
 
+  if (role === 'teacher' && !password) {
+    return c.json({ message: 'Password is required' }, 400)
+  }
+
   const [existing] = await db`SELECT id FROM users WHERE email = ${email}`
   if (existing) return c.json({ message: 'Email is already registered' }, 409)
 
@@ -155,7 +184,8 @@ auth.post('/register', async (c) => {
     if (!check) return c.json({ message: 'Please verify your email first' }, 403)
   }
 
-  const passwordHash = await Bun.password.hash(password)
+  // Students get an unguessable placeholder until /assign emails their real password
+  const passwordHash = await Bun.password.hash(password ?? crypto.randomUUID())
 
   const { user, learnersId, teacherCode } = await db.begin(async (tx) => {
     const [createdUser] = await tx`
@@ -238,6 +268,7 @@ auth.post('/register', async (c) => {
  * Purpose: Verifies credentials, loads role-specific data and returns an 8-hour JWT.
  * Access: Public.
  */
+
 auth.post('/login', async (c) => {
   const { email, password } = await c.req.json()
 
@@ -320,8 +351,8 @@ export const requireAuth = createMiddleware<AuthEnv>(async (c, next) => {
 
 /**
  * Middleware Factory: requireRole(...roles)
- * Purpose: Restrictsroute access to specific user roles (403 otherwise).
- */ 
+ * Purpose: Restricts route access to specific user roles (403 otherwise).
+ */
 export const requireRole = (...roles: Role[]) =>
   createMiddleware<AuthEnv>(async (c, next) => {
     if (!roles.includes(c.get('user').role)) {
